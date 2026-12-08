@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#174ea6">
+<link rel="manifest" href="manifest.json">
+<title>Matemáticas App</title>
+<style>
+:root{--blue:#174ea6;--blue2:#2366c7;--bg:#edf3fc;--ink:#172b4d;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--ink);min-height:100vh}
+header{background:linear-gradient(135deg,#123b82,#2873d4);color:#fff;padding:28px 18px 32px;text-align:center;border-radius:0 0 26px 26px}
+.logo{width:62px;height:62px;border-radius:18px;background:#ffffff22;display:grid;place-items:center;font-size:34px;margin:0 auto 12px}
+h1{font-size:27px;margin:0 0 7px}header p{margin:0;color:#dceaff;font-size:14px}
+main{width:min(100% - 28px,760px);margin:20px auto 40px}
+.section-title{font-size:18px;margin:20px 2px 12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.tile{border:0;background:#fff;border-radius:16px;padding:17px 12px;text-align:left;box-shadow:0 5px 18px #153c7110;color:var(--ink);min-height:104px;cursor:pointer}
+.tile:active{transform:scale(.98)}.tile .ico{font-size:25px;margin-bottom:10px}.tile b{display:block;font-size:14px}.tile small{color:var(--muted);display:block;margin-top:4px}
+.panel{display:none;background:#fff;border-radius:20px;padding:20px;box-shadow:0 8px 24px #153c7112}
+.panel.active{display:block}.topline{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.back{border:0;background:#eaf1fc;color:var(--blue);border-radius:11px;padding:10px 13px;font-weight:bold}
+.panel h2{font-size:21px;margin:0}.panel .desc{color:var(--muted);font-size:13px;margin:5px 0 18px}
+label{display:block;font-weight:bold;font-size:14px;margin:13px 0 6px}
+input{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:11px;font-size:16px;background:#fff;color:var(--ink)}
+.actions{display:flex;gap:9px;margin-top:18px}.primary,.secondary{border:0;border-radius:11px;padding:13px 16px;font-weight:bold;font-size:15px;cursor:pointer}
+.primary{background:var(--blue);color:#fff;flex:1}.secondary{background:#eaf1fc;color:var(--blue)}
+.result{display:none;margin-top:17px;background:#edf4ff;border-radius:13px;padding:15px;text-align:center}
+.result span{display:block;color:var(--muted);font-size:13px}.result strong{display:block;color:var(--blue);font-size:27px;margin-top:5px;overflow-wrap:anywhere}
+.notice{color:#a33;font-size:13px;margin-top:12px;min-height:16px}
+footer{text-align:center;color:#8290a5;font-size:12px;margin:22px 0}
+@media(min-width:560px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><div class="logo">∑</div><h1>Matemáticas App</h1><p>12 herramientas en una sola aplicación</p></header>
+<main>
+<section id="home">
+ <h2 class="section-title">Selecciona una actividad</h2>
+ <div class="grid" id="menu"></div>
+</section>
+<section class="panel" id="panel">
+ <div class="topline"><button class="back" id="back">← Menú</button><div><h2 id="title"></h2></div></div>
+ <p class="desc" id="desc"></p>
+ <div id="fields"></div>
+ <div class="actions"><button class="primary" id="calculate">Calcular</button><button class="secondary" id="reset">Limpiar</button></div>
+ <div class="notice" id="notice" aria-live="polite"></div>
+ <div class="result" id="result"><span id="resultLabel">Resultado</span><strong id="output"></strong></div>
+</section>
+<footer>Proyecto escolar · Herramientas matemáticas</footer>
+</main>
+<script>
+const activities=[
+{id:'suma',name:'Suma',desc:'Suma dos números.',icon:'➕',fields:['Primer número','Segundo número'],run:v=>v[0]+v[1]},
+{id:'resta',name:'Resta',desc:'Resta el segundo número al primero.',icon:'➖',fields:['Primer número','Segundo número'],run:v=>v[0]-v[1]},
+{id:'multi',name:'Multiplicación',desc:'Multiplica dos números.',icon:'✖️',fields:['Primer número','Segundo número'],run:v=>v[0]*v[1]},
+{id:'division',name:'División',desc:'Divide el primer número entre el segundo.',icon:'➗',fields:['Dividendo','Divisor'],run:v=>{if(v[1]===0)throw 'No se puede dividir entre cero.';return v[0]/v[1]}},
+{id:'circulo',name:'Área del círculo',desc:'Calcula el área usando π × radio².',icon:'⭕',fields:['Radio'],run:v=>Math.PI*v[0]*v[0],label:'Área'},
+{id:'triangulo',name:'Área del triángulo',desc:'Calcula (base × altura) ÷ 2.',icon:'🔺',fields:['Base','Altura'],run:v=>v[0]*v[1]/2,label:'Área'},
+{id:'mayor',name:'Mayor o menor de edad',desc:'Si tiene menos de 18 años es menor; desde los 18 años es mayor de edad.',icon:'🧑',fields:['Edad en años'],run:v=>{if(v[0]<0||!Number.isInteger(v[0]))throw 'Ingresa una edad válida en años completos.';return v[0]<18?'MENOR DE EDAD':'MAYOR DE EDAD'},text:true,integer:true},
+{id:'signo',name:'Positivo o negativo',desc:'Identifica el signo del número.',icon:'➕➖',fields:['Número'],run:v=>v[0]>0?'Es positivo':v[0]<0?'Es negativo':'Es cero',text:true},
+{id:'calif',name:'Calificación de 3 parciales',desc:'Cada calificación aporta una parte de la nota final según el porcentaje que vale. Los tres porcentajes deben sumar 100%. Se aprueba con 6 o más.',icon:'🎓',fields:['Calificación del parcial 1 (0 a 10)','Porcentaje que vale el parcial 1','Calificación del parcial 2 (0 a 10)','Porcentaje que vale el parcial 2','Calificación del parcial 3 (0 a 10)','Porcentaje que vale el parcial 3'],run:v=>{for(let i of [0,2,4])if(v[i]<0||v[i]>10)throw 'Cada calificación debe estar entre 0 y 10.';for(let i of [1,3,5])if(v[i]<0||v[i]>100)throw 'Cada porcentaje debe estar entre 0 y 100.';const total=v[1]+v[3]+v[5];if(Math.abs(total-100)>0.001)throw 'Los porcentajes de los tres parciales deben sumar exactamente 100%.';const c1=v[0]*v[1]/10,c2=v[2]*v[3]/10,c3=v[4]*v[5]/10;const final=(v[0]*v[1]+v[2]*v[3]+v[4]*v[5])/100;return 'Aportaciones: Parcial 1: '+c1.toFixed(2)+'% · Parcial 2: '+c2.toFixed(2)+'% · Parcial 3: '+c3.toFixed(2)+'% | Total: '+(c1+c2+c3).toFixed(2)+'% | Calificación final: '+final.toFixed(2)+'/10 · '+(final>=6?'APROBADO':'NO APROBADO')},text:true},
+{id:'edad',name:'Descuento por edad del cliente',desc:'Simulación de mercado: mayores de 60 años reciben 15% de descuento. Para menores de 61 años puedes elegir si aplicar un descuento opcional del 10%.',icon:'🛍️',fields:['Edad del cliente','Total de la compra ($)','¿Aplicar descuento opcional a menores de 61? (1 = sí, 0 = no)'],run:v=>{if(!Number.isInteger(v[0])||v[0]<0)throw 'Ingresa una edad válida.';if(v[1]<0)throw 'El total de compra no puede ser negativo.';if(v[2]!==0&&v[2]!==1)throw 'En el tercer campo escribe 1 para sí o 0 para no.';const rate=v[0]>60?0.15:(v[2]===1?0.10:0);const discount=v[1]*rate;return 'Descuento: $'+discount.toFixed(2)+' ('+(rate*100)+'%) · Total a pagar: $'+(v[1]-discount).toFixed(2)},text:true},
+{id:'par',name:'Número par o impar',desc:'Determina si un número entero es par o impar.',icon:'🔢',fields:['Número entero'],run:v=>Number.isInteger(v[0])?(v[0]%2===0?'Es par':'Es impar'):(()=>{throw 'Escribe un número entero.'})(),text:true,integer:true},
+{id:'pitagoras',name:'Teorema de Pitágoras',desc:'Calcula la hipotenusa: √(cateto A² + cateto B²).',icon:'📐',fields:['Cateto A','Cateto B'],run:v=>Math.sqrt(v[0]**2+v[1]**2),label:'Hipotenusa'}
+];
+const menu=document.querySelector('#menu'),home=document.querySelector('#home'),panel=document.querySelector('#panel');
+let current=null;
+activities.forEach(a=>{const b=document.createElement('button');b.className='tile';b.innerHTML=`<div class="ico">${a.icon}</div><b>${a.name}</b><small>Abrir herramienta</small>`;b.addEventListener('click',()=>openActivity(a));menu.appendChild(b)});
+function openActivity(a){current=a;home.style.display='none';panel.classList.add('active');document.querySelector('#title').textContent=a.name;document.querySelector('#desc').textContent=a.desc;const f=document.querySelector('#fields');f.innerHTML='';a.fields.forEach((name,i)=>{const id='field'+i;const l=document.createElement('label');l.htmlFor=id;l.textContent=name;const input=document.createElement('input');input.id=id;input.type='number';input.step=a.integer?'1':'any';input.inputMode='decimal';input.placeholder='Escribe aquí';f.append(l,input)});clearResult()}
+function clearResult(){document.querySelector('#result').style.display='none';document.querySelector('#notice').textContent='';document.querySelector('#output').textContent=''}
+document.querySelector('#back').onclick=()=>{panel.classList.remove('active');home.style.display='block';current=null};
+document.querySelector('#reset').onclick=()=>{document.querySelectorAll('#fields input').forEach(x=>x.value='');clearResult()};
+document.querySelector('#calculate').onclick=()=>{clearResult();const inputs=[...document.querySelectorAll('#fields input')];if(inputs.some(x=>x.value.trim()==='')){document.querySelector('#notice').textContent='Completa todos los campos.';return}const values=inputs.map(x=>Number(x.value));try{const answer=current.run(values);document.querySelector('#resultLabel').textContent=current.label||'Resultado';document.querySelector('#output').textContent=typeof answer==='number'?(Number.isInteger(answer)?answer:Number(answer.toFixed(6))):answer;document.querySelector('#result').style.display='block'}catch(e){document.querySelector('#notice').textContent=String(e)}};
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+</script>
+</body></html>
